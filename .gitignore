@@ -16,6 +16,10 @@ Probabilistic_Anomaly_Scoring/cache/
 # BODMAS triage lists carry per-file feature values; its terms forbid sharing the data
 Probabilistic_Anomaly_Scoring/results/triage/bodmas_*
 
+# Write-ups and reference papers stay local (Writeup/ has its own local-only git repo)
+Writeup/
+Research Papers/
+
 # Python
 __pycache__/
 *.py[cod]

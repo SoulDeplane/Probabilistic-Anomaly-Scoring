@@ -13,8 +13,6 @@ Status: the base paper is replicated, both its anomaly detection and its cluster
 | `Probabilistic_Anomaly_Scoring/src/` | All experiment scripts (below) |
 | `Probabilistic_Anomaly_Scoring/results/` | Their JSON / CSV / PNG outputs, committed |
 | `Datasets/` | MalMem CSV, checksummed inventory and samples of the other datasets; see `Datasets/README.md` |
-| `Writeup/` | Synopsis, slides, project updates |
-| `Research Papers/` | Papers reviewed |
 
 ## Setup
 
