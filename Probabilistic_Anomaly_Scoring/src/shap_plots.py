@@ -53,7 +53,7 @@ def main():
     s_mal = score(Xs[mal])
     flagged = np.flatnonzero((P.conformal_p(score(Xs[cal]), s_mal) <= ALPHA) & (s_mal < 1e300))
     pick = np.random.default_rng(0).choice(flagged, min(args.n, len(flagged)), replace=False)
-    typical = flagged[np.argsort(s_mal[flagged])[len(flagged) // 2]]  # flagged artefact with the median score
+    typical = flagged[np.argsort(s_mal[flagged])[len(flagged) // 2]]
     pick = np.unique(np.append(pick, typical))
     top = int(np.flatnonzero(pick == typical)[0])
     X = Xs[mal][pick]
@@ -79,7 +79,7 @@ def main():
     plt.title(f'{title}: median-scoring flagged artefact')
     save(f'{stem}_waterfall.png')
 
-    keep = np.argsort(-np.abs(phi[top]))[:8]  # the force plot is unreadable with every feature labelled
+    keep = np.argsort(-np.abs(phi[top]))[:8]
     rest = np.setdiff1d(np.arange(phi.shape[1]), keep)
     fv = np.append(phi[top, keep], phi[top, rest].sum())
     fn = [names[i] if data is None else f'{names[i]} = {data[top, i]:g}' for i in keep]
@@ -88,7 +88,7 @@ def main():
     save(f'{stem}_force.png')
 
     total = np.abs(phi).sum(1, keepdims=True)
-    signed = phi / np.where(total > 0, total, 1)  # each artefact's SHAP values as shares of its total |SHAP|
+    signed = phi / np.where(total > 0, total, 1)
     shap.plots.beeswarm(shap.Explanation(values=signed, data=data, feature_names=names), max_display=15, show=False)
     plt.xlabel('SHAP value as a share of the artefact\'s total |SHAP|')
     plt.title(f'{title}: {len(pick)} flagged test malware')

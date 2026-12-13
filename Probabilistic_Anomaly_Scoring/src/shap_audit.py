@@ -51,17 +51,15 @@ DETECTORS = ('autoencoder', 'vae')
 SHORTCUTS = {'malmem': P.DROP_GROUPS['svcscan'], 'ciciot23': P.DROP_GROUPS['window']}
 N_BACKGROUND = 100
 ALPHA = 0.01
-MAX_PER_FEATURE = 100     # above this many features only group Shapley values are computed
+MAX_PER_FEATURE = 100
 
-
-# ----- attribution -----
 
 def feature_shap(score_fn, X, background, seed):
     """Per-feature SHAP values (n, d) and base values (n,) of a score function."""
     import shap
 
     masker = shap.maskers.Independent(background, max_samples=len(background))
-    f = lambda Z: score_fn(np.asarray(Z, np.float32))                   # shap passes float64; the models take float32
+    f = lambda Z: score_fn(np.asarray(Z, np.float32))
     e = shap.explainers.Permutation(f, masker, seed=seed)(X, max_evals=10 * (2 * X.shape[1] + 1), silent=True)
     return np.asarray(e.values, np.float64), np.asarray(e.base_values, np.float64)
 
@@ -71,13 +69,13 @@ def group_shapley(score_fn, X, background, groups):
     reference rows' values. Each row sums to score(x) - mean score of the reference rows."""
     cols = list(groups.values())
     G, (B, D) = len(cols), background.shape
-    member = (np.arange(2 ** G)[:, None] >> np.arange(G)) & 1          # coalition c holds group g if bit g is set
+    member = (np.arange(2 ** G)[:, None] >> np.arange(G)) & 1
     keep = np.zeros((2 ** G, D), bool)
     for g, c in enumerate(cols):
         keep[:, c] = member[:, [g]].astype(bool)
     size = member.sum(1)
     weight = np.array([factorial(k) * factorial(G - k - 1) / factorial(G) for k in range(G)])
-    chunk = int(min(2 ** G, max(1, 16e6 // (B * D))))                    # about 64 MB of masked rows at a time
+    chunk = int(min(2 ** G, max(1, 16e6 // (B * D))))
     out = np.zeros((len(X), G))
     for r, x in enumerate(X):
         v = np.empty(2 ** G)
@@ -132,8 +130,6 @@ def stump_scores(X_fit, y_fit):
             out[j] = balanced_accuracy_score(y_fit, stump.predict(col))
     return out
 
-
-# ----- summaries -----
 
 def share(phi):
     """Share of mean |phi|: artefacts with large scores weigh more."""

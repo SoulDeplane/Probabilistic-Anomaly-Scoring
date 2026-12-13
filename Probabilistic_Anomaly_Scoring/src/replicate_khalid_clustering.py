@@ -72,8 +72,6 @@ def ari(y, clusters):
     return round(float(adjusted_rand_score(y, clusters)), 4)
 
 
-# ---------------------------------------------------------------- DBSCAN
-
 def _neighbours(nn, Q, eps, chunk):
     for s in range(0, len(Q), chunk):
         yield s, nn.radius_neighbors(Q[s:s + chunk], eps, return_distance=False)
@@ -102,7 +100,7 @@ def dbscan_labels(X, eps, min_samples, counts=None, chunk=1000):
         return labels
     nn = NearestNeighbors().fit(X[core])
 
-    comp = np.arange(len(core))  # component of each core point; merged chunk by chunk
+    comp = np.arange(len(core))
     for s, nbrs in _neighbours(nn, X[core], eps, chunk):
         rows = np.repeat(np.arange(s, s + len(nbrs)), [len(a) for a in nbrs])
         cols = np.concatenate(nbrs)
@@ -115,7 +113,7 @@ def dbscan_labels(X, eps, min_samples, counts=None, chunk=1000):
         _, merged = connected_components(g, directed=False)
         comp = merged[comp]
 
-    first = pd.Series(core).groupby(comp).min()  # lowest index in each component
+    first = pd.Series(core).groupby(comp).min()
     rank = pd.Series(np.argsort(np.argsort(first.to_numpy())), index=first.index)
     core_label = rank.loc[comp].to_numpy()
     labels[core] = core_label
@@ -148,8 +146,6 @@ def dbscan_summary(y, labels):
             'noise_fraction': round(float(np.mean(labels == -1)), 4)}
 
 
-# ---------------------------------------------------------------- K-means / GMM
-
 def kmeans(Xs, k, seed):
     return KMeans(n_clusters=k, random_state=seed).fit_predict(Xs)
 
@@ -171,8 +167,6 @@ def model_suite(X_full, X_kmeans, labels, seeds):
     return out
 
 
-# ---------------------------------------------------------------- main
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check-dbscan', action='store_true', help='verify dbscan_labels against sklearn first')
@@ -189,8 +183,6 @@ def main():
                         'cat_counts': labels['Cat'].value_counts().to_dict(),
                         'sub_cat_counts': labels['Sub Cat'].value_counts().to_dict()}}
 
-    # Context for the paper's "balanced using the SMOTE algorithm": how many malware rows carry their own
-    # dump name. Recorded only; 953 names occur twice, about half of them as exact duplicate rows.
     mal = df[df['Class'] == 'Malware']
     results['smote_check'] = {
         'malware_rows': len(mal),
@@ -202,7 +194,6 @@ def main():
     if args.check_dbscan:
         results['dbscan_equivalence_check'] = check_dbscan(Xs)
 
-    # 1. Replication (paper settings, seed 42)
     print('Replication', flush=True)
     rep = {}
     km = kmeans(scale(X.drop(columns=KMEANS_DROP)), 2, 42)
@@ -218,11 +209,9 @@ def main():
               flush=True)
     results['replication'] = rep
 
-    # 2. Seed stability
     print('Seeds', flush=True)
     results['seeds'] = model_suite(X, X.drop(columns=KMEANS_DROP), labels, SEEDS)
 
-    # 3. Reference points: how much of each ARI a benign-vs-malware split already explains
     stump_split = (X[SHORTCUT] < X.loc[labels['Class'] == 'Malware', SHORTCUT].min()).astype(int)
     one = scale(X[[SHORTCUT]])
     km1, g1 = kmeans(one, 2, 42), gmm(one, 2, 42)
@@ -238,7 +227,6 @@ def main():
     }
     print('Reference:', results['reference'], flush=True)
 
-    # 4. Without the svcscan plugin
     print('Without svcscan', flush=True)
     svc = [c for c in X.columns if c.startswith('svcscan.')]
     Xn = X.drop(columns=svc)
@@ -248,7 +236,6 @@ def main():
     print('  dbscan_16:', no_svc['dbscan_16'], flush=True)
     results['no_svcscan'] = {'dropped': svc, **no_svc}
 
-    # 5. Without duplicate rows
     print('Without duplicates', flush=True)
     keep = ~X.duplicated().to_numpy()
     Xd, ld = X[keep].reset_index(drop=True), labels[keep].reset_index(drop=True)
@@ -257,7 +244,6 @@ def main():
     print('  dbscan_16:', dedup['dbscan_16'], flush=True)
     results['deduplicated'] = {'rows': int(keep.sum()), **dedup}
 
-    # 6. DBSCAN sensitivity
     if not args.no_grid:
         print('DBSCAN grid', flush=True)
         grid = []

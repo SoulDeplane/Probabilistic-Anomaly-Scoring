@@ -88,8 +88,8 @@ def stumps(path):
 def main():
     files = sorted(glob.glob(os.path.join(MERGED, 'Merged*.csv')), key=natural_key)
     h, lab, fi, names, number_mean, rows, non_finite = scan(files)
-    dup = repeats(h, lab)                  # same features and label as an earlier flow
-    dup_in_file = repeats(h, lab, fi)      # ... earlier in the same file
+    dup = repeats(h, lab)
+    dup_in_file = repeats(h, lab, fi)
     repeat_vec = repeats(h)
     order = np.argsort(h, kind='stable')
     starts = np.r_[0, np.flatnonzero(np.diff(h[order])) + 1]

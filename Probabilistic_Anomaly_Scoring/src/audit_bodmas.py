@@ -21,7 +21,6 @@ from replicate_khalid import ROOT
 DATA = os.path.join(ROOT, '..', 'Datasets', 'bodmas')
 OUT = os.path.join(ROOT, 'results', 'audit')
 
-# EMBER feature layout (LIEF 0.9.0) used by BODMAS: 2,381 columns in this order
 GROUPS = [('byte_histogram', 256), ('byte_entropy_histogram', 256), ('strings', 104), ('general', 10),
           ('header', 62), ('section', 255), ('imports', 1280), ('exports', 128), ('data_directories', 30)]
 NAMED = {
@@ -54,9 +53,8 @@ def main():
     names = feature_names()
     col = {n: i for i, n in enumerate(names)}
     a = {'timestamps_without_timezone': int((~meta['timestamp'].str.contains(r'[+-]\d\d:\d\d$')).sum())}
-    meta['timestamp'] = pd.to_datetime(meta['timestamp'], utc=True, format='ISO8601')  # tz-less ones taken as UTC
+    meta['timestamp'] = pd.to_datetime(meta['timestamp'], utc=True, format='ISO8601')
 
-    # integrity
     a['shape'] = list(X.shape)
     a['class_counts'] = {'benign': int((y == 0).sum()), 'malware': int((y == 1).sum())}
     a['matches_paper'] = bool(X.shape == (134435, 2381) and (y == 0).sum() == 77142 and (y == 1).sum() == 57293)
@@ -65,7 +63,6 @@ def main():
     a['unique_sha256'] = int(meta['sha'].nunique())
     a['metadata_sorted_by_time'] = bool(meta['timestamp'].is_monotonic_increasing)
 
-    # layout sanity checks for the named EMBER features
     bh = X[:, :256].sum(1)
     a['layout_checks'] = {
         'byte_histogram_rows_sum_to_1': float(np.mean(np.abs(bh - 1) < 1e-3)),
@@ -75,7 +72,6 @@ def main():
                                                              unit='s').date()),
     }
 
-    # data quality
     a['non_finite_values'] = int((~np.isfinite(X)).sum())
     a['constant_features'] = int((X.min(0) == X.max(0)).sum())
     rows = np.ascontiguousarray(X).view(np.dtype((np.void, X.dtype.itemsize * X.shape[1]))).ravel()
@@ -92,7 +88,6 @@ def main():
         'rows_in_any_duplicate_group': int(dup.sum()),
     }
 
-    # time, families, categories
     a['first_seen'] = {c: [str(meta.loc[y == k, 'timestamp'].min()), str(meta.loc[y == k, 'timestamp'].max())]
                        for c, k in [('benign', 0), ('malware', 1)]}
     a['benign_first_seen_by_year'] = meta.loc[y == 0, 'timestamp'].dt.year.value_counts().sort_index().to_dict()
@@ -105,12 +100,10 @@ def main():
                      'singletons': int((fam == 1).sum()), 'with_at_least_100_samples': int((fam >= 100).sum())}
     a['categories'] = cat['category'].value_counts().to_dict()
 
-    # feature scale (unnormalised)
     mx = np.abs(X).max(0)
     a['feature_scale'] = {'features_with_max_above_1e6': int((mx > 1e6).sum()),
                           'largest': {names[i]: float(mx[i]) for i in np.argsort(-mx)[:10]}}
 
-    # trivial baselines on the full dataset
     a['majority_class_accuracy'] = float(max((y == 0).mean(), (y == 1).mean()))
     acc = np.zeros(X.shape[1])
     for j in range(X.shape[1]):

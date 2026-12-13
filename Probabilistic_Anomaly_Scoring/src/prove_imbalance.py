@@ -56,7 +56,7 @@ def load_ciciot23():
     b = b[np.isfinite(b).all(axis=1)]
     a = a[np.isfinite(a).all(axis=1)]
     b = b[np.random.default_rng(0).choice(len(b), CICIOT_N_BENIGN, replace=False)]
-    return b, a[:CICIOT_N_BENIGN]  # Merged01 is already shuffled by CIC
+    return b, a[:CICIOT_N_BENIGN]
 
 
 def load_dumpware10():
@@ -105,7 +105,6 @@ def run_seed(benign, mal_all, seed):
     mal = small_set(benign, mal_all)
     out = {}
 
-    # A, B, C: one unscaled model, three test sets
     model, _, _ = fit_paper_autoencoder(benign, seed, verbose=0)
     eb, em, em_all = (reconstruction_mse(model, x) for x in (benign, mal, mal_all))
     thr = paper_threshold(eb)
@@ -113,19 +112,17 @@ def run_seed(benign, mal_all, seed):
     out['B_same_model_1to1_real'] = evaluate(eb, em_all, thr)
     X_sm, _ = SMOTE(sampling_strategy=1.0, random_state=seed, k_neighbors=min(5, len(mal) - 1)).fit_resample(
         np.r_[benign, mal], np.r_[np.zeros(len(benign), int), np.ones(len(mal), int)])
-    es = reconstruction_mse(model, X_sm[len(benign) + len(mal):])  # imblearn appends synthetic rows
+    es = reconstruction_mse(model, X_sm[len(benign) + len(mal):])
     out['C_same_model_1to1_SMOTE'] = evaluate(eb, np.r_[em, es], thr)
     out['C_same_model_1to1_SMOTE']['recall_on_real_malware_only'] = round(float((em > thr).mean()), 4)
     del X_sm, es
 
-    # D: undersample benign for training (1:1 with malware), same test set as A
     small = benign[np.random.default_rng(seed).choice(len(benign), len(mal), replace=False)]
     model_d, _, _ = fit_paper_autoencoder(small, seed, verbose=0)
     thr_d = paper_threshold(reconstruction_mse(model_d, small))
     out['D_undersampled_training_1to1'] = evaluate(reconstruction_mse(model_d, benign),
                                                    reconstruction_mse(model_d, mal), thr_d)
 
-    # E, F: StandardScaler fitted on benign training data only, imbalance unchanged (20:1)
     scaler = StandardScaler().fit(benign)
     bs, ms = scaler.transform(benign).astype(np.float32), scaler.transform(mal).astype(np.float32)
     model_e, _, _ = fit_paper_autoencoder(bs, seed, verbose=0)

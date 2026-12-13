@@ -58,7 +58,7 @@ def build_inventory():
             total_bytes += size
             entry = {'path': rel, 'size_bytes': size, 'sha256': digest}
             if p.lower().endswith('.csv'):
-                entry['data_rows'] = max(lines - 1, 0)  # minus header; every file ends with a newline
+                entry['data_rows'] = max(lines - 1, 0)
                 total_rows += entry['data_rows']
             rows.append(entry)
         fields = sorted({k for r in rows for k in r}, key=['path', 'size_bytes', 'data_rows', 'sha256'].index)

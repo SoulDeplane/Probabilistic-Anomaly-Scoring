@@ -89,7 +89,7 @@ def main():
                          'malware_caught_at_5pct_false_alarms': float(np.mean(c5))})
             families[f'{rep} / {det}'] = {f: round(float(np.mean(h)), 3) for f, h in hits.items()}
 
-    for rep, X in reps.items():  # supervised upper bound: a classifier that sees malware labels
+    for rep, X in reps.items():
         p = cross_val_predict(LogisticRegression(max_iter=3000, C=0.1), StandardScaler().fit_transform(X),
                               is_mal.astype(int), cv=KFold(5, shuffle=True, random_state=0), method='predict_proba')[:, 1]
         rows.append({'representation': rep, 'detector': 'supervised logistic regression (upper bound)',

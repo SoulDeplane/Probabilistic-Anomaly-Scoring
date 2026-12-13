@@ -50,7 +50,6 @@ def main():
         'binaries_listed_under_two_families': int((family.groupby(sha).nunique() > 1).sum()),
     }
 
-    # duplicates
     vec = df.duplicated(subset=feats + ['Class'])
     groups = pd.util.hash_pandas_object(X, index=False)
     spans = mal.assign(g=groups[y == 1], sha=sha).groupby('g')['sha'].nunique()
@@ -66,7 +65,6 @@ def main():
     a['paper_test_malware'] = {'rows': len(paper), 'families': family.iloc[:1465].value_counts().to_dict(),
                                'binaries': int(sha.iloc[:1465].nunique())}
 
-    # SMOTE check: features that are whole numbers in every malware dump
     whole = [c for c in feats if (np.mod(mal[c], 1) == 0).all()]
     frac = lambda d: int((np.mod(d[whole], 1) != 0).any(axis=1).sum())
     a['synthetic_balancing_check'] = {
@@ -77,13 +75,11 @@ def main():
     a['svcscan.nservices_values'] = {c: df.loc[df['Class'] == c, 'svcscan.nservices'].value_counts().to_dict()
                                      for c in ('Benign', 'Malware')}
 
-    # data quality and scale
     a['non_finite_values'] = int((~np.isfinite(X.to_numpy(float))).sum())
     a['constant_features'] = [c for c in feats if X[c].nunique() == 1]
     mx = X.abs().max()
     a['largest_feature_values'] = mx.sort_values(ascending=False).head(5).to_dict()
 
-    # trivial baselines
     a['majority_class_accuracy'] = float(max(y.mean(), 1 - y.mean()))
     ranking = sorted(((c, stump(X[c], y)) for c in feats if c not in a['constant_features']),
                      key=lambda kv: -kv[1]['accuracy'])

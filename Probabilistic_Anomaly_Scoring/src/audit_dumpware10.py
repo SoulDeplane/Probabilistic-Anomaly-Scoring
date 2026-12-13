@@ -22,7 +22,7 @@ from replicate_khalid import ROOT
 
 DATASETS = os.path.join(ROOT, '..', 'Datasets')
 OUT = os.path.join(ROOT, 'results', 'audit')
-NEAR = 5  # bits out of 256
+NEAR = 5
 
 
 def ahash(path, n):

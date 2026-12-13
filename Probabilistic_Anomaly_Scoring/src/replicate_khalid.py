@@ -36,7 +36,7 @@ def load_paper_subset():
     df = pd.read_csv(DATA)
     benign = df[df['Class'] == 'Benign']
     malware = df[df['Class'] == 'Malware']
-    n_mal = math.ceil(0.05 * len(malware))  # 1,465 rows, as in the authors' data.csv
+    n_mal = math.ceil(0.05 * len(malware))
     data = pd.concat([benign, malware.iloc[:n_mal]]).drop(columns=['Category']).reset_index(drop=True)
     assert data.shape == (30763, 56), data.shape
     return data
@@ -63,8 +63,8 @@ def run_isolation_forest(data):
 
 def run_autoencoder(data, tf_seed):
     labels = data['Class']
-    X = data.drop(columns=['Class'])  # unscaled, as in the authors' notebook
-    y_test = (labels == 'Malware').astype(int).to_numpy()  # LabelEncoder: Benign=0, Malware=1
+    X = data.drop(columns=['Class'])
+    y_test = (labels == 'Malware').astype(int).to_numpy()
     return train_paper_autoencoder(X[labels == 'Benign'], X, y_test, tf_seed)
 
 

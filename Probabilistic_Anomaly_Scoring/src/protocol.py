@@ -29,9 +29,9 @@ from replicate_khalid import ROOT, fit_paper_autoencoder, reconstruction_mse
 
 DATASETS = os.path.join(ROOT, '..', 'Datasets')
 SPLIT_SEED = 0
-RATIO = 20                      # clean rows per malware row in the base paper's test set
-CICIOT_N_BENIGN = 100_000       # clean flows sampled from the 1.1 M in Benign_Final
-BODMAS_CUTOFF = '2020-03-01'    # temporal split: train on files first seen before this date
+RATIO = 20
+CICIOT_N_BENIGN = 100_000
+BODMAS_CUTOFF = '2020-03-01'
 DROP_GROUPS = {
     'svcscan': lambda f: [c for c in f if c.startswith('svcscan.')],
     'window': lambda f: [c for c in f if c in ('Number', 'Tot sum', 'IAT', 'Variance', 'Rate')],
@@ -41,12 +41,12 @@ DROP_GROUPS = {
 @dataclass
 class Dataset:
     name: str
-    X: np.ndarray          # float32, duplicate feature vectors removed
-    y: np.ndarray          # 0 clean, 1 malware
-    part: np.ndarray       # clean: train / cal / test; malware: fit / test
-    family: np.ndarray     # malware family, attack class or category; 'Benign' for clean rows
+    X: np.ndarray
+    y: np.ndarray
+    part: np.ndarray
+    family: np.ndarray
     features: list
-    row_id: np.ndarray     # where the row came from in the source file(s)
+    row_id: np.ndarray
     info: dict = field(default_factory=dict)
     extra: dict = field(default_factory=dict)
 
@@ -103,14 +103,14 @@ def first_occurrence(X):
 def load_malmem():
     df = pd.read_csv(os.path.join(DATASETS, 'cicmalmem22', 'CSV', 'Obfuscated-MalMem2022.csv'))
     feats = [c for c in df.columns if c not in ('Category', 'Class')]
-    paper_test = np.zeros(len(df), bool)  # the base paper's 1,465 test malware: first 5% of malware rows
+    paper_test = np.zeros(len(df), bool)
     paper_test[np.flatnonzero(df['Class'] == 'Malware')[:1465]] = True
     keep = ~df.duplicated(subset=feats + ['Class']).to_numpy()
     df, paper_test = df[keep], paper_test[keep]
     y = (df['Class'] == 'Malware').to_numpy(int)
     parts = df['Category'].str.split('-')
     family = np.where(y == 1, parts.str[:2].str.join('-'), 'Benign')
-    groups = np.where(y == 1, parts.str[2], df.index.astype(str))  # SHA-256 of the binary; clean rows alone
+    groups = np.where(y == 1, parts.str[2], df.index.astype(str))
     ds = assemble('malmem', df[feats].to_numpy(np.float32), y, family, feats, df.index.to_numpy(), groups,
                   duplicates_dropped=int((~keep).sum()), malware_binaries=int(pd.Series(groups[y == 1]).nunique()))
     ds.extra.update({'paper_test': paper_test, 'groups': groups})
@@ -150,7 +150,6 @@ def load_bodmas(temporal=False):
     X, y = z['X'], z['y'].astype(int)
     keep = first_occurrence(X)
     X, y, meta = X[keep], y[keep], meta[keep].reset_index(drop=True)
-    # first-seen time in UTC (the 3,712 timestamps without a zone are taken as UTC, as in audit_bodmas.py)
     when = pd.to_datetime(meta['timestamp'], utc=True, format='ISO8601').dt.tz_localize(None).to_numpy()
     family = np.where(y == 1, meta['sha'].map(cat.set_index('sha256')['category']), 'Benign')
     ds = assemble('bodmas', X, y, family, feature_names(), np.flatnonzero(keep), duplicates_dropped=int((~keep).sum()))
@@ -178,8 +177,6 @@ def retime(ds, cutoff):
 LOADERS = {'malmem': load_malmem, 'ciciot23': load_ciciot23, 'bodmas': load_bodmas}
 
 
-# ----- detectors (fitted on scaled clean training rows only) -----
-
 def fit_detector(name, X_train, seed):
     """Returns (score function, fitted model); the function maps rows to anomaly scores, higher = more unusual."""
     if name == 'autoencoder':
@@ -199,8 +196,6 @@ def fit_detector(name, X_train, seed):
 def finite(s):
     return np.nan_to_num(np.asarray(s, np.float64), nan=np.finfo(np.float64).max, posinf=np.finfo(np.float64).max)
 
-
-# ----- conformal p-values and metrics -----
 
 def conformal_p(cal_scores, s):
     cal = np.sort(cal_scores)
@@ -245,8 +240,6 @@ def thresholds(train_scores, cal_scores):
 def flags(name, line, s, cal_scores):
     return conformal_p(cal_scores, s) <= line if name.startswith('conformal') else s > line
 
-
-# ----- baselines -----
 
 def distance_score(X):
     """Squared distance from the clean training mean in standardised units, sum_j z_j^2. Needs no model and
