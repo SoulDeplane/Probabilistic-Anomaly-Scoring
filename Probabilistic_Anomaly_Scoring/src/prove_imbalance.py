@@ -9,11 +9,10 @@ subset of the 1:1 set, so B differs from A only in imbalance, not in malware com
   E  retrained on StandardScaler-scaled features (fit on benign training data), tested as A
   F  model E, threshold = 99th / 95th percentile of benign training error (1% / 5% FP budget)
 
-Data: MalMem all 29,298 benign; CICIoT2023 50,000 sampled benign flows; Dumpware10 all 608
-benign images (224/224 rendering, raw RGB pixels flattened); BODMAS 50,000 sampled benign
-executables and 50,000 sampled malware (2,381 unnormalised EMBER features).
+Data: MalMem all 29,298 benign; CICIoT2023 50,000 sampled benign flows; BODMAS 50,000 sampled
+benign executables and 50,000 sampled malware (2,381 unnormalised EMBER features).
 
-Usage: python src/prove_imbalance.py {malmem,ciciot23,dumpware10,bodmas} [--seeds 42 1 2]
+Usage: python src/prove_imbalance.py {malmem,ciciot23,bodmas} [--seeds 42 1 2]
 """
 import argparse
 import glob
@@ -59,20 +58,6 @@ def load_ciciot23():
     return b, a[:CICIOT_N_BENIGN]
 
 
-def load_dumpware10():
-    from PIL import Image
-
-    paths = sorted(glob.glob(os.path.join(DATASETS, 'dumpware10', '224', '224', '*', '*', '*.png')))
-    benign_p = [p for p in paths if os.path.basename(os.path.dirname(p)) == 'Other']
-    mal_p = [p for p in paths if os.path.basename(os.path.dirname(p)) != 'Other']
-    mal_p = [mal_p[i] for i in np.random.default_rng(0).choice(len(mal_p), len(benign_p), replace=False)]
-
-    def load(ps):
-        return np.stack([np.asarray(Image.open(p).convert('RGB'), dtype=np.float32).ravel() for p in ps])
-
-    return load(benign_p), load(mal_p)
-
-
 def load_bodmas():
     z = np.load(os.path.join(DATASETS, 'bodmas', 'bodmas.npz'), allow_pickle=False)
     X, y = z['X'], z['y']
@@ -81,8 +66,7 @@ def load_bodmas():
     return b, a[np.random.default_rng(0).permutation(len(a))[:BODMAS_N]]
 
 
-LOADERS = {'malmem': load_malmem, 'ciciot23': load_ciciot23, 'dumpware10': load_dumpware10,
-           'bodmas': load_bodmas}
+LOADERS = {'malmem': load_malmem, 'ciciot23': load_ciciot23, 'bodmas': load_bodmas}
 
 
 def score(y, pred):

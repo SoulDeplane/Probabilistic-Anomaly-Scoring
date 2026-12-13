@@ -1,4 +1,4 @@
-# Datasets: the full data is ~24 GB (CICIoT2023 has 60 files over GitHub's 100 MB limit), so only the
+# Datasets: the full data is ~19 GB (CICIoT2023 has 60 files over GitHub's 100 MB limit), so only the
 # inventory, samples, the MalMem CSV (19 MB) and dataset documentation are tracked. See Datasets/README.md.
 Datasets/*
 !Datasets/README.md
@@ -11,8 +11,6 @@ Datasets/ciciot23/*
 Datasets/ciciot23/CSV/*
 !Datasets/ciciot23/CSV/README.pdf
 
-# Derived features cached by the scripts (regenerated on demand)
-Probabilistic_Anomaly_Scoring/cache/
 # BODMAS triage lists carry per-file feature values; its terms forbid sharing the data
 Probabilistic_Anomaly_Scoring/results/triage/bodmas_*
 

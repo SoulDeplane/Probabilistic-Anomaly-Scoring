@@ -1,4 +1,4 @@
-"""Apply the Khalid et al. (2025) autoencoder protocol, unchanged, to CICIoT2023, Dumpware10 and BODMAS.
+"""Apply the Khalid et al. (2025) autoencoder protocol, unchanged, to CICIoT2023 and BODMAS.
 
 Same model, hyperparameters, seeds, no-scaling, benign-only training, test-on-all and
 mean + 3*std threshold as src/replicate_khalid.py. Adaptations forced by the datasets:
@@ -7,12 +7,10 @@ mean + 3*std threshold as src/replicate_khalid.py. Adaptations forced by the dat
     it would yield more attacks than benign rows).
   * CICIoT2023: benign = all Benign_Final rows; malicious = first rows of Merged01.csv (CIC
     already shuffled it); the 76 rows containing inf/NaN are dropped.
-  * Dumpware10: 224/224 rendering, raw RGB pixels flattened (150,528 inputs); benign = all
-    'Other' images; malicious = seeded random sample (images have no file order).
   * BODMAS: 2,381 unnormalised EMBER features; benign = all 77,142 benign executables; malicious = first
     rows in file order, which is first-seen order (the earliest malware, from 29 Aug 2019).
 
-Usage: python src/khalid_ae_other_datasets.py {ciciot23,dumpware10,bodmas} [--seeds 42 ...]
+Usage: python src/khalid_ae_other_datasets.py {ciciot23,bodmas} [--seeds 42 ...]
 """
 import argparse
 import glob
@@ -48,24 +46,6 @@ def load_ciciot23():
     return b, a, info
 
 
-def load_dumpware10():
-    from PIL import Image
-
-    base = os.path.join(DATASETS, 'dumpware10', '224', '224')
-    paths = sorted(glob.glob(os.path.join(base, '*', '*', '*.png')))
-    benign_p = [p for p in paths if os.path.basename(os.path.dirname(p)) == 'Other']
-    mal_p = [p for p in paths if os.path.basename(os.path.dirname(p)) != 'Other']
-    rng = np.random.default_rng(42)
-    mal_p = [mal_p[i] for i in sorted(rng.choice(len(mal_p), math.ceil(RATIO * len(benign_p)), replace=False))]
-
-    def load(ps):
-        return np.stack([np.asarray(Image.open(p).convert('RGB'), dtype=np.float32).ravel() for p in ps])
-
-    families = pd.Series([os.path.basename(os.path.dirname(p)) for p in mal_p]).value_counts().to_dict()
-    info = {'benign_rows': len(benign_p), 'malicious_rows': len(mal_p), 'malicious_families': families}
-    return load(benign_p), load(mal_p), info
-
-
 def load_bodmas():
     base = os.path.join(DATASETS, 'bodmas')
     z = np.load(os.path.join(base, 'bodmas.npz'), allow_pickle=False)
@@ -81,7 +61,7 @@ def load_bodmas():
     return b, a[:n], info
 
 
-LOADERS = {'ciciot23': load_ciciot23, 'dumpware10': load_dumpware10, 'bodmas': load_bodmas}
+LOADERS = {'ciciot23': load_ciciot23, 'bodmas': load_bodmas}
 
 
 def plot_confusion(cm, title, path):

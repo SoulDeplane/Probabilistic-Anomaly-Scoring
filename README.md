@@ -23,7 +23,7 @@ python -m venv .venv && .venv/Scripts/activate      # Windows; source .venv/bin/
 pip install -r requirements.txt
 ```
 
-CIC MalMemAnalysis-2022 is included. CICIoT2023 and BODMAS must be downloaded from their publishers into `Datasets/` (sources and expected layout in `Datasets/README.md`); BODMAS may not be redistributed. Dumpware10 was used only for its duplicate audit, and its local data has been deleted; its results stay in `results/audit/dumpware10.json` and `results/dumpware10/`. Rerunning the Dumpware10 scripts needs the dataset downloaded again into `Datasets/dumpware10/` and its file list restored with `git checkout 26cf6e2 -- Datasets/inventory/dumpware10_files.csv`. TensorFlow on CPU is not bit-for-bit deterministic, so reruns of the autoencoder and VAE vary slightly. The VAE and SHAP results were produced in WSL2 (Ubuntu 24.04, Python 3.12) with the same `requirements.txt`, because Windows Smart App Control blocked TensorFlow on the development machine.
+CIC MalMemAnalysis-2022 is included. CICIoT2023 and BODMAS must be downloaded from their publishers into `Datasets/` (sources and expected layout in `Datasets/README.md`); BODMAS may not be redistributed. TensorFlow on CPU is not bit-for-bit deterministic, so reruns of the autoencoder and VAE vary slightly. The VAE and SHAP results were produced in WSL2 (Ubuntu 24.04, Python 3.12) with the same `requirements.txt`, because Windows Smart App Control blocked TensorFlow on the development machine.
 
 ## Scripts
 
@@ -33,10 +33,10 @@ Run from any directory, e.g. `python Probabilistic_Anomaly_Scoring/src/heldout_e
 |---|---|---|
 | `replicate_khalid.py` | Base paper's Isolation Forest and autoencoder on its exact MalMem subset | `replication/results.json` |
 | `replicate_khalid_clustering.py` | Base paper's K-means, GMM and DBSCAN on all MalMem rows, then an audit: 5 seeds, one-feature and benign-vs-malware reference ARIs, no `svcscan.*`, no duplicates, DBSCAN parameter grid | `clustering/malmem.json` |
-| `khalid_ae_other_datasets.py` | Same pipeline, unchanged, on CICIoT2023, Dumpware10, BODMAS | `replication/<dataset>.json` |
+| `khalid_ae_other_datasets.py` | Same pipeline, unchanged, on CICIoT2023 and BODMAS | `replication/<dataset>.json` |
 | `prove_imbalance.py` | Tests A–F: is class imbalance the problem? (no; scaling is) | `prove_imbalance/` |
 | `scaled_on_paper_testset.py` | Scaled autoencoder on the paper's own test set | `replication/scaled_paper_testset.json` |
-| `audit_malmem.py`, `audit_ciciot23.py`, `audit_bodmas.py`, `audit_dumpware10.py` | Dataset audits: duplicates, one-feature stumps, scale, time span, near-twin images | `audit/` |
+| `audit_malmem.py`, `audit_ciciot23.py`, `audit_bodmas.py` | Dataset audits: duplicates, one-feature stumps, scale, time span | `audit/` |
 | `protocol.py` | Shared protocol: de-duplication, 60/20/20 clean split, conformal p-values, metrics, baselines | (library) |
 | `vae.py` | VAE (64-32-8-32-64) trained on clean rows; score = negative ELBO with z = mean | (library) |
 | `heldout_eval.py` | Held-out evaluation of the autoencoder, VAE and Isolation Forest with conformal thresholds, baselines, per-family recall; `--drop svcscan`, `--drop window`, `--temporal`; `--detectors` retrains only the named detectors (none: baselines only) and keeps the rest | `heldout/` |
@@ -44,7 +44,6 @@ Run from any directory, e.g. `python Probabilistic_Anomaly_Scoring/src/heldout_e
 | `shap_plots.py` | Standard SHAP plots of the autoencoder score: waterfall and force plots for a typical flagged artefact, beeswarm summary and bar plots over 200 flagged test malware | `shap/plots/` |
 | `leave_one_family_out.py` | MalMem: supervised stump and Random Forest trained without one malware family, tested on it; with and without `svcscan.*` | `lofo/malmem.json` |
 | `group_split.py` | Random vs hash-grouped splits for a supervised Random Forest on MalMem | `group_split/malmem.json` |
-| `dumpware10_benign_only.py` | Can any benign-only detector separate Dumpware10 malware images? | `dumpware10/benign_only.json` |
 | `triage_report.py` | Ranked triage list with score, p-value, SHAP reasons for flagged artefacts (reconstruction-error reasons kept for comparison), PR curve | `triage/` |
 | `build_dataset_inventory.py` | Rebuilds `Datasets/inventory` and `Datasets/samples` | `Datasets/` |
 
@@ -139,9 +138,6 @@ The paper clusters all 58,596 standardised MalMem rows without labels, then scor
 | CICIoT2023 rows repeating an earlier flow, all 63 merged files | 53.5% (25.2 M of 47.0 M); clean 0.4%, the ten TCP / UDP / ICMP / SYN flood classes 42–73% | `audit/ciciot23.json` |
 | CICIoT2023 best stump, Merged01 | accuracy 97.95% vs 97.67% "always attack"; `Number` alone 98.7% balanced accuracy | `audit/ciciot23.json` |
 | BODMAS best one-feature rule | 78.4% (majority 57.4%) | `audit/bodmas.json` |
-| Dumpware10 test images with a near-twin in training (≤ 5 of 256 hash bits) | 35.3% | `audit/dumpware10.json` |
-| Dumpware10 no-learning nearest-hash rule | 81.0% | `audit/dumpware10.json` |
-| Dumpware10 benign-only detectors, malware caught at 1% false alarms | ≤ 5.2% (supervised ROC-AUC 0.982) | `dumpware10/benign_only.json` |
 | MalMem Random Forest, random vs hash-grouped 5-fold | macro-F1 −4.0 points at 4 classes, −8.7 at 16 classes; binary unchanged | `group_split/malmem.json` |
 
 The triage reports for MalMem and CICIoT2023 are in `Probabilistic_Anomaly_Scoring/results/triage/` (`<dataset>_report.md`); BODMAS's are git-ignored because they list per-file values.
